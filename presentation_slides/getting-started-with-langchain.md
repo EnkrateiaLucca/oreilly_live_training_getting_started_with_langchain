@@ -7,11 +7,11 @@ paginate: true
 <!-- _class: lead dark -->
 <!-- _paginate: false -->
 
-<div class="kicker">O'Reilly Live Training · August 2026</div>
+<div class="kicker">O'Reilly Live Training · October 2026</div>
 
 # Getting Started with <em>LangChain</em>
 
-Build AI agents with LangChain 1.0 — from a hand-rolled loop to a deployed app.
+Build AI agents with LangChain 1.x — from a hand-rolled loop to a deployed app.
 
 Lucas Soares · Automata Learning Lab
 
@@ -55,9 +55,10 @@ Lucas Soares · Automata Learning Lab
 
 ## What is LangChain?
 
-* **"LangChain is the agent framework; LangGraph is the orchestration runtime"** — [docs.langchain.com](https://docs.langchain.com/oss/python/langchain/overview)
-* LangChain **1.x**: the agent is the central abstraction — <em>`create_agent()`</em>
+* **LangChain** = `create_agent()`, *"a highly customizable harness"*; **LangGraph** = *"our low-level orchestration framework"*; **Deep Agents** = batteries-included harness built on LangChain — [docs.langchain.com](https://docs.langchain.com/oss/python/langchain/overview)
+* LangChain **1.x** (1.4 today): the agent is the central abstraction — <em>`create_agent()`</em>
 * Built on **LangGraph** underneath — persistence, streaming, and deployment for free
+* New in 1.4: MCP ships inside LangChain — `pip install "langchain[mcp]"` → `langchain.mcp`
 * Legacy patterns (`AgentExecutor`, `prompt | llm | parser` piping) moved out to `langchain-classic` — not the story anymore
 
 ---
@@ -243,7 +244,7 @@ Agents from scratch → `create_agent()`
 ## Poll
 
 ```text
-Which best describes what create_agent() returns in LangChain 1.0?
+Which best describes what create_agent() returns in LangChain 1.x?
 
   A. A REST API endpoint for the model
   B. A compiled LangGraph graph you invoke with {"messages": [...]}
@@ -283,10 +284,11 @@ Six building blocks you'll use in every app.
 |---|---|---|
 | OpenAI | `openai:gpt-5.6-terra` | `langchain-openai` |
 | Anthropic | `anthropic:claude-sonnet-4-6` | `langchain-anthropic` |
-| Google | `google_genai:gemini-3.1-flash` | `langchain-google-genai` |
+| Google | `google_genai:gemini-3.7-flash` | `langchain-google-genai` |
 | Local (Ollama) | `ollama:gemma3` | `langchain-ollama` |
 
 * Three call styles: **`invoke()`** one response · **`stream()`** token by token · **`batch()`** parallel
+* `reasoning_effort=` is now a **standard parameter** across providers (`langchain-core>=1.5.2`)
 
 ---
 
@@ -340,13 +342,16 @@ agent.invoke({"messages": "What's my name?"}, config)   # remembers
 
 ---
 
-## Streaming — three modes
+## Streaming — stream modes
 
 | Mode | You get | Use for |
 |---|---|---|
+| `"updates"` | state update after each agent step | agent progress (docs default) |
 | `"values"` | full state after each step | inspecting agent steps |
 | `"messages"` | `(token, metadata)` tuples | chat UX, token by token |
 | `"custom"` | your own events via `get_stream_writer()` | tool progress updates |
+
+* Pass `version="v2"` to get uniform `StreamPart` dicts (`type`, `ns`, `data`) instead of mode-specific shapes
 
 ---
 
@@ -372,7 +377,7 @@ Models · messages · tools · memory · streaming
 
 * **`init_chat_model("provider:model")`** — same call shape for OpenAI, Anthropic, Google, Ollama
 * **Tools** are functions with type hints + docstrings; schemas are generated for you
-* **Memory** = `checkpointer` + `thread_id`; **streaming** = `values` / `messages` / `custom`
+* **Memory** = `checkpointer` + `thread_id`; **streaming** = `updates` / `values` / `messages` / `custom`
 
 <div class="cell" style="margin-top:20px"><h3>Optional exercise</h3><p>Create an agent with <code>create_agent()</code> and a tool that builds a schedule from a <code>task | date</code> table.</p></div>
 
@@ -593,7 +598,7 @@ The **agent decides** when (and how often) to search.
 | How | retrieval `@tool` | `@dynamic_prompt` middleware |
 | Best for | complex, multi-hop questions | predictable, speed-critical |
 
-* **Middleware** is v1's headline extension point — here it injects context and can **return source documents** for citations ([more built-ins](https://docs.langchain.com/oss/python/langchain/middleware): summarization, human-in-the-loop, PII)
+* **Middleware** is v1's headline extension point — here it injects context and can **return source documents** for citations ([more built-ins](https://docs.langchain.com/oss/python/langchain/middleware): summarization, human-in-the-loop with `interrupt_mode="per_call"` since 1.4.6, PII)
 
 ---
 
@@ -711,7 +716,7 @@ Questions → lucas@automata-learning-lab · course repo has every notebook, dem
 
 - [LangChain documentation](https://docs.langchain.com/)
 - [LangChain agents guide](https://docs.langchain.com/oss/python/langchain/agents)
-- [LangGraph](https://langchain-ai.github.io/langgraph/) · [LangSmith](https://smith.langchain.com/)
+- [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) · [LangSmith](https://smith.langchain.com/)
 - [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui)
 - [ReAct paper](https://arxiv.org/abs/2210.03629) · [Toolformer](https://arxiv.org/pdf/2302.04761.pdf)
 - [Karpathy on agents](https://www.youtube.com/watch?v=fqVLjtvWgq8)
