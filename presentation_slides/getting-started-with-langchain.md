@@ -7,11 +7,11 @@ paginate: true
 <!-- _class: lead dark -->
 <!-- _paginate: false -->
 
-<div class="kicker">O'Reilly Live Training · October 2026</div>
+<div class="kicker">O'Reilly Live Training · November 2026</div>
 
 # Getting Started with <em>LangChain</em>
 
-Build AI agents with LangChain 1.x — from a hand-rolled loop to a deployed app.
+Build AI agents with LangChain 1.0 — from a hand-rolled loop to a deployed app.
 
 Lucas Soares · Automata Learning Lab
 
@@ -55,10 +55,9 @@ Lucas Soares · Automata Learning Lab
 
 ## What is LangChain?
 
-* **LangChain** = `create_agent()`, *"a highly customizable harness"*; **LangGraph** = *"our low-level orchestration framework"*; **Deep Agents** = batteries-included harness built on LangChain — [docs.langchain.com](https://docs.langchain.com/oss/python/langchain/overview)
-* LangChain **1.x** (1.4 today): the agent is the central abstraction — <em>`create_agent()`</em>
+* **"LangChain is the agent framework; LangGraph is the orchestration runtime"** — [docs.langchain.com](https://docs.langchain.com/oss/python/langchain/overview)
+* LangChain **1.x**: the agent is the central abstraction — <em>`create_agent()`</em>
 * Built on **LangGraph** underneath — persistence, streaming, and deployment for free
-* New in 1.4: MCP ships inside LangChain — `pip install "langchain[mcp]"` → `langchain.mcp`
 * Legacy patterns (`AgentExecutor`, `prompt | llm | parser` piping) moved out to `langchain-classic` — not the story anymore
 
 ---
@@ -108,13 +107,14 @@ Build one by hand first — so the abstraction is a shortcut, not a black box.
 from langchain.chat_models import init_chat_model
 from langchain.messages import HumanMessage, SystemMessage
 
-model = init_chat_model("openai:gpt-5.6-terra", reasoning_effort="none")
+# use_responses_api=True: the Responses API, OpenAI's recommended API
+model = init_chat_model("openai:gpt-6-luna", use_responses_api=True)
 
 response = model.invoke([
     SystemMessage(content="You tell jokes."),
     HumanMessage(content="Tell me a joke about a bald teacher."),
 ])
-print(response.content)   # an AIMessage — text in, text out
+print(response.text)   # an AIMessage — read its text with .text
 ```
 
 No tools, no loop — the model can only *talk*. Let's give it hands.
@@ -176,7 +176,7 @@ def run_agent_loop(user_task: str, max_iters: int = 5):
         ai_message = model_with_tools.invoke(messages)
         messages.append(ai_message)
         if not ai_message.tool_calls:          # done — no more tool requests
-            return ai_message.content
+            return ai_message.text
         for call in ai_message.tool_calls:     # execute each requested tool
             result = tools_by_name[call["name"]].invoke(call["args"])
             messages.append(ToolMessage(content=str(result),
@@ -244,7 +244,7 @@ Agents from scratch → `create_agent()`
 ## Poll
 
 ```text
-Which best describes what create_agent() returns in LangChain 1.x?
+Which best describes what create_agent() returns in LangChain 1.0?
 
   A. A REST API endpoint for the model
   B. A compiled LangGraph graph you invoke with {"messages": [...]}
@@ -282,13 +282,12 @@ Six building blocks you'll use in every app.
 
 | Provider | Model string | Package |
 |---|---|---|
-| OpenAI | `openai:gpt-5.6-terra` | `langchain-openai` |
-| Anthropic | `anthropic:claude-sonnet-4-6` | `langchain-anthropic` |
-| Google | `google_genai:gemini-3.7-flash` | `langchain-google-genai` |
-| Local (Ollama) | `ollama:gemma3` | `langchain-ollama` |
+| OpenAI | `openai:gpt-6-luna` | `langchain-openai` |
+| Anthropic | `anthropic:claude-haiku-5-5` | `langchain-anthropic` |
+| Google | `google_genai:gemini-3.5-flash-lite` | `langchain-google-genai` |
+| Local (Ollama) | `ollama:gemma4` | `langchain-ollama` |
 
 * Three call styles: **`invoke()`** one response · **`stream()`** token by token · **`batch()`** parallel
-* `reasoning_effort=` is now a **standard parameter** across providers (`langchain-core>=1.5.2`)
 
 ---
 
@@ -342,24 +341,13 @@ agent.invoke({"messages": "What's my name?"}, config)   # remembers
 
 ---
 
-## Streaming — stream modes
+## Streaming — three modes
 
 | Mode | You get | Use for |
 |---|---|---|
-| `"updates"` | state update after each agent step | agent progress (docs default) |
 | `"values"` | full state after each step | inspecting agent steps |
 | `"messages"` | `(token, metadata)` tuples | chat UX, token by token |
 | `"custom"` | your own events via `get_stream_writer()` | tool progress updates |
-
-* Pass `version="v2"` to get uniform `StreamPart` dicts (`type`, `ns`, `data`) instead of mode-specific shapes
-
----
-
-<!-- _class: dark quote -->
-
-> <span class="mark">"</span>Reasoning models need `reasoning_effort="none"` to call function tools.<span class="mark">"</span>
-
-<div class="by">— the course gotcha: whenever an agent has tools, build the model with<br><code>init_chat_model("openai:gpt-5.6-terra", reasoning_effort="none")</code></div>
 
 ---
 
@@ -377,7 +365,7 @@ Models · messages · tools · memory · streaming
 
 * **`init_chat_model("provider:model")`** — same call shape for OpenAI, Anthropic, Google, Ollama
 * **Tools** are functions with type hints + docstrings; schemas are generated for you
-* **Memory** = `checkpointer` + `thread_id`; **streaming** = `updates` / `values` / `messages` / `custom`
+* **Memory** = `checkpointer` + `thread_id`; **streaming** = `values` / `messages` / `custom`
 
 <div class="cell" style="margin-top:20px"><h3>Optional exercise</h3><p>Create an agent with <code>create_agent()</code> and a tool that builds a schedule from a <code>task | date</code> table.</p></div>
 
@@ -448,7 +436,8 @@ class MovieReview(BaseModel):
     key_points: List[str]
     recommended: bool
 
-agent = create_agent(model="openai:gpt-5.6-terra", response_format=MovieReview)
+model = init_chat_model("openai:gpt-6-luna", use_responses_api=True)
+agent = create_agent(model=model, response_format=MovieReview)
 result = agent.invoke({"messages": "Analyze this review: ..."})
 review = result["structured_response"]     # a validated MovieReview
 ```
@@ -462,7 +451,7 @@ review = result["structured_response"]     # a validated MovieReview
 | How | provider's native structured-output API | tool-calling to extract |
 | Works with | OpenAI · Anthropic · Gemini | any tool-capable model |
 | Speed | fastest | one extra hop |
-| Gotcha | — | needs `reasoning_effort="none"` |
+| Gotcha | — | needs tool calling: `use_responses_api=True` for gpt-6-luna |
 
 * Pass the schema directly (`response_format=MovieReview`) and LangChain **auto-picks**
 
@@ -501,7 +490,7 @@ Typed results, nested models, batch scoring
 ```text
 With response_format=MyPydanticModel, where does the typed result appear?
 
-  A. result["messages"][-1].content, as a JSON string to parse
+  A. result["messages"][-1].text, as a JSON string to parse
   B. result["structured_response"], as a validated model instance
   C. It's written to a file next to the notebook
   D. In a separate .schema attribute on the agent
@@ -598,7 +587,7 @@ The **agent decides** when (and how often) to search.
 | How | retrieval `@tool` | `@dynamic_prompt` middleware |
 | Best for | complex, multi-hop questions | predictable, speed-critical |
 
-* **Middleware** is v1's headline extension point — here it injects context and can **return source documents** for citations ([more built-ins](https://docs.langchain.com/oss/python/langchain/middleware): summarization, human-in-the-loop with `interrupt_mode="per_call"` since 1.4.6, PII)
+* **Middleware** is v1's headline extension point — here it injects context and can **return source documents** for citations ([more built-ins](https://docs.langchain.com/oss/python/langchain/middleware): summarization, human-in-the-loop, PII)
 
 ---
 
@@ -676,7 +665,6 @@ agent = create_agent(model=llm, tools=tools)
 * Same agent, now a **public web app**: chat pane + PDF viewer that jumps to the cited page
 * Serverless can't host Chroma → index **pre-built offline** to JSON; runtime = numpy cosine similarity
 * One-file FastAPI app: agent + `/api/chat` + embedded UI · full recipe in `internal-docs-search-agent/DEPLOYMENT_GUIDE.md`
-* Torn down between classes — the guide recreates it in minutes
 
 ---
 
@@ -706,7 +694,7 @@ The same `create_agent()` pattern, three deployment stories
 
 # Thanks for <em>building</em> along
 
-Questions → lucas@automata-learning-lab · course repo has every notebook, demo, and deploy guide
+Questions → lucasenkrateia@gmail.com · course repo has every notebook, demo, and deploy guide
 
 ---
 
